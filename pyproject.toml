@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "humanizer-skillopt"
+version = "0.1.0"
+description = "Train the humanizer-indonesia skill with Microsoft SkillOpt"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = [
+    "skillopt @ git+https://github.com/microsoft/SkillOpt@1729976294d07511131d391063da5fce22353d60",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+humanizer-train = "humanizer_skillopt.train:main"
+humanizer-eval = "humanizer_skillopt.eval:main"
+humanizer-score = "humanizer_skillopt.scorer:main"
+
+[tool.setuptools.packages.find]
+include = ["humanizer_skillopt*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,69 @@
+# SkillOpt config for the humanizer-indonesia skill.
+# Run from the repo root:  humanizer-train --config configs/humanizer_id.yaml
+#
+# Sized for a first, cheap run on 30 to 60 passages. Every rollout sends the
+# whole skill (about 20k tokens) plus the appendix (about 7k tokens) to the
+# target model, so count roughly 30k input tokens per passage per rollout.
+
+_base_: _base_/default.yaml
+
+model:
+  backend: claude             # claude_chat for both roles, through the `claude` CLI
+  optimizer: claude-opus-5-5  # reads failures and writes skill edits
+  target: claude-sonnet-5-5   # runs the skill on each passage
+  reasoning_effort: ""
+
+env:
+  name: humanizer_id
+  skill_init: skill/SKILL.md
+  data_path: data/pairs.jsonl
+  split_mode: ratio
+  split_ratio: "5:2:3"        # train:val:test. val gates every edit, test is the final score
+  split_seed: 42
+  out_root: runs/humanizer_id
+  workers: 4                  # parallel target calls
+  max_completion_tokens: 8192
+  exec_timeout: 300
+  limit: 0                    # set to 6 for a smoke run
+
+  # ── humanizer_id settings (see humanizer_skillopt/adapter.py) ──
+  default_preset: akademik
+  metrik_path: skill/scripts/metrik.py
+  appendix_files:             # frozen; SkillOpt edits SKILL.md only
+    - skill/references/id-ai-tells.md
+    # - data/voice-saya.md    # your filled-in voice-template-id.md, if you have one
+  min_len_ratio: 0.85         # output words vs the author's version (or the source)
+  max_len_ratio: 1.30
+  paragraph_tolerance: 0
+  metrics_min_words: 120      # below this, skip sd, panjang_pct, koordinasi
+  hard_metrics_min: 0.75
+  w_similarity: 0.5
+  w_metrics: 0.3
+  w_judge: 0.2
+  use_judge: false            # true adds one extra target call per passage
+  require_tags: true
+  metric_overrides: {}        # e.g. {akademik: {rerata: [12, 22]}} if your own writing fails a row
+
+train:
+  num_epochs: 2
+  batch_size: 8
+  accumulation: 1
+  seed: 42
+
+gradient:
+  minibatch_size: 4
+  merge_batch_size: 4
+  analyst_workers: 4
+  failure_only: false
+
+optimizer:
+  learning_rate: 2            # max edits per step; a 20k-token skill needs small steps
+  min_learning_rate: 1
+  lr_scheduler: cosine
+  use_slow_update: false      # costs extra rollouts; turn on once the basic loop works
+  use_meta_skill: true
+
+evaluation:
+  use_gate: true
+  gate_metric: soft           # hard is too coarse on a few dozen passages
+  eval_test: true

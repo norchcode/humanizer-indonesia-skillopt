@@ -1,0 +1,15 @@
+# Your writing stays out of git unless you decide otherwise.
+data/*
+!data/README.md
+!data/example.jsonl
+
+runs/
+outputs/
+_generated_splits/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.env
